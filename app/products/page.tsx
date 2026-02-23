@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
-import { products, categories } from "@/data/products";
+import { supabase } from "@/lib/supabase";
+import { type Product, categories } from "@/data/products";
 
 const sortOptions = [
   { value: "popular", label: "인기순" },
@@ -15,9 +16,39 @@ const sortOptions = [
 ];
 
 export default function ProductsPage() {
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState("전체");
   const [sortBy, setSortBy] = useState("popular");
   const [searchQuery, setSearchQuery] = useState("");
+
+  async function fetchProducts() {
+    const { data, error } = await supabase.from("products").select("*");
+    if (!error && data) {
+      setProducts(data as Product[]);
+    }
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    fetchProducts();
+
+    // DB 변경 시 자동으로 최신 데이터 반영
+    const channel = supabase
+      .channel("products-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "products" },
+        () => {
+          fetchProducts();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   const filtered = useMemo(() => {
     let result = [...products];
@@ -54,7 +85,7 @@ export default function ProductsPage() {
     }
 
     return result;
-  }, [selectedCategory, sortBy, searchQuery]);
+  }, [products, selectedCategory, sortBy, searchQuery]);
 
   return (
     <div className="min-h-screen bg-cream-100">
@@ -152,7 +183,20 @@ export default function ProductsPage() {
         </div>
 
         {/* Product Grid */}
-        {filtered.length > 0 ? (
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            {[...Array(8)].map((_, i) => (
+              <div key={i} className="bg-white rounded-3xl border border-cream-200 overflow-hidden animate-pulse">
+                <div className="h-44 bg-cream-200" />
+                <div className="p-4 space-y-3">
+                  <div className="h-3 bg-cream-200 rounded-full w-1/3" />
+                  <div className="h-4 bg-cream-200 rounded-full w-3/4" />
+                  <div className="h-3 bg-cream-200 rounded-full w-1/2" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : filtered.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {filtered.map((product) => (
               <ProductCard key={product.id} product={product} />

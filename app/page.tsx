@@ -1,6 +1,7 @@
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
 import ProductCard from "@/components/ProductCard";
+import NaverTrendSection from "@/components/NaverTrendSection";
 import Footer from "@/components/Footer";
 import { products, categories } from "@/data/products";
 
@@ -82,6 +83,9 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+
+        {/* 네이버 쇼핑 트렌드 */}
+        <NaverTrendSection />
 
         {/* Brand Spotlight */}
         <section className="bg-white py-14 px-4 sm:px-6 lg:px-8 border-y border-cream-200">

@@ -4,27 +4,42 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
 import { StarRating } from "@/components/ProductCard";
-import { products } from "@/data/products";
+import { supabase } from "@/lib/supabase";
+
+// 캐시 없이 항상 최신 DB 데이터를 가져옴
+export const dynamic = "force-dynamic";
 
 interface Props {
   params: { id: string };
 }
 
-export function generateStaticParams() {
-  return products.map((p) => ({ id: String(p.id) }));
-}
+export default async function ProductDetailPage({ params }: Props) {
+  const { data: product, error } = await supabase
+    .from("products")
+    .select("*")
+    .eq("id", Number(params.id))
+    .single();
 
-export default function ProductDetailPage({ params }: Props) {
-  const product = products.find((p) => p.id === Number(params.id));
-  if (!product) notFound();
+  if (error || !product) notFound();
 
-  const related = products.filter(
-    (p) => p.id !== product.id && p.category === product.category
-  ).slice(0, 4);
+  const { data: relatedRaw } = await supabase
+    .from("products")
+    .select("*")
+    .eq("category", product.category)
+    .neq("id", product.id)
+    .limit(4);
 
-  const otherRelated = related.length < 4
-    ? [...related, ...products.filter((p) => p.id !== product.id && !related.includes(p))].slice(0, 4)
-    : related;
+  const { data: othersRaw } = await supabase
+    .from("products")
+    .select("*")
+    .neq("id", product.id)
+    .limit(4);
+
+  const related = relatedRaw ?? [];
+  const others = othersRaw ?? [];
+  const otherRelated = related.length >= 4
+    ? related
+    : [...related, ...others.filter((p) => !related.find((r) => r.id === p.id))].slice(0, 4);
 
   const mockReviews = [
     { user: "뷰티러버💄", rating: 5, date: "2025.06.12", text: "진짜 써보고 감동받았어요! 피부가 촉촉하게 변했고 트러블도 줄었어요. 재구매 무조건 할 것 같아요." },
@@ -92,7 +107,7 @@ export default function ProductDetailPage({ params }: Props) {
 
                 {/* Tags */}
                 <div className="flex flex-wrap gap-2 mb-6">
-                  {product.tags.map((tag) => (
+                  {product.tags.map((tag: string) => (
                     <span
                       key={tag}
                       className="bg-peach-50 border border-peach-200 text-peach-600 text-sm font-medium px-3 py-1 rounded-full"
