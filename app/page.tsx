@@ -1,11 +1,27 @@
 import Navbar from "@/components/Navbar";
 import HeroSection from "@/components/HeroSection";
 import ProductCard from "@/components/ProductCard";
+import TrendingProductCard from "@/components/TrendingProductCard";
 import NaverTrendSection from "@/components/NaverTrendSection";
 import Footer from "@/components/Footer";
 import { products, categories } from "@/data/products";
+import { supabase } from "@/lib/supabase";
+import type { TrendingProduct } from "@/app/admin/AdminClient";
 
-export default function HomePage() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  // 관리자가 승인한 제품만 핫템 섹션에 표시
+  const { data: approvedProducts } = await supabase
+    .from("trending_products")
+    .select("*")
+    .eq("status", "approved")
+    .order("approved_at", { ascending: false })
+    .limit(8);
+
+  const hotProducts = (approvedProducts ?? []) as TrendingProduct[];
+  const useApproved = hotProducts.length > 0;
+
   return (
     <div className="min-h-screen bg-cream-100">
       <Navbar />
@@ -36,26 +52,30 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Popular Products */}
+        {/* 핫템 섹션 — 승인된 제품 있으면 그걸로, 없으면 샘플 데이터 */}
         <section id="products" className="py-16 px-4 sm:px-6 lg:px-8">
           <div className="max-w-7xl mx-auto">
-            {/* Section header */}
             <div className="flex items-end justify-between mb-8">
               <div>
                 <div className="flex items-center gap-2 mb-2">
                   <span className="w-1 h-6 bg-gradient-to-b from-peach-400 to-rose-muted rounded-full" />
                   <span className="text-peach-500 text-sm font-bold uppercase tracking-wider">
-                    인기 제품
+                    {useApproved ? "에디터 픽" : "인기 제품"}
                   </span>
                 </div>
                 <h2 className="text-3xl font-bold text-warm-brown">
                   지금 가장 핫한 K-뷰티 🔥
                 </h2>
                 <p className="text-warm-muted text-sm mt-1">
-                  실제 구매자 리뷰 기반으로 선별된 인기 제품들
+                  {useApproved
+                    ? "트렌드 분석 후 직접 선별한 핫템"
+                    : "실제 구매자 리뷰 기반으로 선별된 인기 제품들"}
                 </p>
               </div>
-              <button className="hidden sm:flex items-center gap-1 text-peach-500 hover:text-peach-600 font-semibold text-sm transition-colors group">
+              <a
+                href="/products"
+                className="hidden sm:flex items-center gap-1 text-peach-500 hover:text-peach-600 font-semibold text-sm transition-colors group"
+              >
                 전체 보기
                 <svg
                   className="w-4 h-4 group-hover:translate-x-1 transition-transform"
@@ -65,21 +85,26 @@ export default function HomePage() {
                 >
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                 </svg>
-              </button>
+              </a>
             </div>
 
-            {/* Product grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-              {products.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
+              {useApproved
+                ? hotProducts.map((product) => (
+                    <TrendingProductCard key={product.id} product={product} />
+                  ))
+                : products.map((product) => (
+                    <ProductCard key={product.id} product={product} />
+                  ))}
             </div>
 
-            {/* Load more */}
             <div className="mt-10 text-center">
-              <button className="bg-white border-2 border-peach-200 hover:border-peach-400 text-peach-500 hover:bg-peach-50 font-semibold text-sm px-8 py-3 rounded-full transition-all duration-200 hover:shadow-sm">
+              <a
+                href="/products"
+                className="inline-block bg-white border-2 border-peach-200 hover:border-peach-400 text-peach-500 hover:bg-peach-50 font-semibold text-sm px-8 py-3 rounded-full transition-all duration-200 hover:shadow-sm"
+              >
                 더 많은 제품 보기 ✨
-              </button>
+              </a>
             </div>
           </div>
         </section>

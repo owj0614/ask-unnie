@@ -80,7 +80,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           <div className="flex items-center gap-1.5 mb-3">
             <StarRating rating={product.rating} />
             <span className="text-amber-500 text-xs font-bold">{product.rating}</span>
-            <span className="text-warm-muted text-xs">({product.reviews.toLocaleString()})</span>
+            <span className="text-warm-muted text-xs">({product.reviews?.toLocaleString() ?? '0'})</span>
           </div>
 
           <div className="flex flex-wrap gap-1 mb-3">
